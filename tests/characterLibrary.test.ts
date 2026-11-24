@@ -59,9 +59,10 @@ describe("Open Character Library", () => {
     expect(toons.every((item) => !!item.toon && !item.modelUrl)).toBe(true);
   });
 
-  test("ships five flat 2D characters", () => {
+  test("ships five flat 2D characters drawn as white lines on black", () => {
     const flat = DEFAULT_CHARACTERS.filter((item) => item.toon?.flat);
     expect(flat.map((item) => item.name)).toEqual(["نور", "زين", "لولو", "كريم", "بوبو"]);
+    expect(flat.every((item) => item.toon?.ink === true)).toBe(true);
   });
 
   test("refuses reintroduction of the old procedural mesh provider", () => {

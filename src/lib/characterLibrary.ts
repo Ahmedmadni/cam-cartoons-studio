@@ -131,8 +131,8 @@ export const TOON_CHARACTERS: CharacterDefinition[] = [
 /** Flat 2D cut-out figures that match the illustrated backgrounds. */
 function FLAT_CHARACTERS(): CharacterDefinition[] {
   const flat = (id: string, name: string, category: CharacterCategory, voice: VoiceType, p: Omit<ToonPalette, "flat">) => ({
-    ...toon(id, name, category, voice, { ...p, flat: true }),
-    tags: ["رسمة 2D", "بدون ملامح", "سريعة التحميل"],
+    ...toon(id, name, category, voice, { ...p, flat: true, ink: true }),
+    tags: ["رسمة 2D", "خطوط بيضاء", "سريعة التحميل"],
   });
   return [
     flat("flat-nour", "نور", "children", "girl", { shape: "round", body: "#FF6B6B", limbs: "#FFD93D", head: "#FFE8D6", accent: "#4D96FF" }),

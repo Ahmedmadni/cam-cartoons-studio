@@ -17,6 +17,8 @@ export type ToonPalette = {
   shape: "round" | "tall" | "blob";
   /** Flat 2D cut-out look: unlit solid colours, thin depth and a dark outline. */
   flat?: boolean;
+  /** White line art on a black fill — reads as chalk lines on a black board. */
+  ink?: boolean;
 };
 
 export const TOON_HEIGHT = 1.9;
@@ -94,11 +96,12 @@ export default function ToonCharacter({
   });
 
   const flat = !!palette.flat;
+  const ink = flat && !!palette.ink;
   const mat = (color: string, rough = 0.45) =>
     flat ? (
       <>
-        <meshBasicMaterial color={color} toneMapped={false} />
-        <Outlines thickness={0.035} color="#1F1630" />
+        <meshBasicMaterial color={ink ? "#000000" : color} toneMapped={false} />
+        <Outlines thickness={ink ? 0.045 : 0.035} color={ink ? "#FFFFFF" : "#1F1630"} />
       </>
     ) : (
       <meshPhysicalMaterial color={color} roughness={rough} clearcoat={0.6} clearcoatRoughness={0.25} />

@@ -13,6 +13,7 @@ import bg2dMeadow from "@/assets/bg-2d-meadow.jpg";
 import bg2dCity from "@/assets/bg-2d-city.jpg";
 import bg2dSpace from "@/assets/bg-2d-space.jpg";
 import bg2dLagoon from "@/assets/bg-2d-lagoon.jpg";
+import bgInkBlack from "@/assets/bg-ink-black.jpg";
 
 export type BackgroundCategory = "illustrated" | "home" | "learning" | "nature" | "travel" | "fantasy";
 export type BackgroundFilter = "all" | "premium" | BackgroundCategory;
@@ -48,6 +49,7 @@ export const BACKGROUND_FILTERS: BackgroundFilter[] = [
 ];
 
 export const BACKGROUNDS: Background[] = [
+  { id: "illustrated-ink", label: "اللوحة السوداء", src: bgInkBlack, category: "illustrated" },
   { id: "illustrated-meadow", label: "المرج المشمس", src: bg2dMeadow, category: "illustrated" },
   { id: "illustrated-city", label: "ساحة المدينة", src: bg2dCity, category: "illustrated" },
   { id: "illustrated-space", label: "كوكب النجوم", src: bg2dSpace, category: "illustrated" },
