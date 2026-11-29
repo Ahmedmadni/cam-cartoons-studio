@@ -13,6 +13,7 @@ import {
 } from "@/lib/socialStudio";
 import { renderSocialFrame } from "@/lib/socialCanvas";
 import { renderCartoonCharacter } from "@/lib/socialCharacterRig";
+import { INK_ART, renderInkCharacter } from "@/lib/socialInkCharacter";
 import {
   ART_LAYER_LABELS, artStatus, getCharacterArt, hydrateCharacterArt, paintIllustratedCharacter, saveCharacterArt, restoreBundledCharacterArt, releaseUnusedCharacterArt,
   type CharacterArtLayer,
@@ -32,7 +33,9 @@ export const Route = createFileRoute("/")({
       { title: "Cartoon Content Studio | استوديو المحتوى الكرتوني" },
       { name: "description", content: "صمّم مشاهد برسومات كرتونية متحركة، أضف التعليق الصوتي، وصدّر فيديوهات 9:16 للسوشيال ميديا." },
       { property: "og:title", content: "استوديو المحتوى الكرتوني" },
+      { property: "og:description", content: "أنشئ فيديوهات رأسية برسوم كرتونية وخطوط بيضاء على خلفية سوداء، مع تعليق صوتي وتصدير WebM." },
       { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: SocialCreator,
@@ -60,20 +63,21 @@ function timelineStart(project: SocialProject, index: number) {
 }
 
 /** Actual miniature rig preview, rather than misleading stock emoji for each actor. */
-function CartoonThumbnail({character,revision}:{character:CartoonId;revision:number}) {
+function CartoonThumbnail({character,revision,ink}:{character:CartoonId;revision:number;ink:boolean}) {
   const ref=useRef<HTMLCanvasElement|null>(null);
   useEffect(()=>{
     const canvas=ref.current,ctx=canvas?.getContext("2d");
     if(!canvas||!ctx)return;
     const colors:Record<CartoonId,string>={sami:"#fff0cf",layla:"#f0defc",omar:"#ddf4e9",nour:"#d7e9fe"};
-    ctx.fillStyle=colors[character];ctx.fillRect(0,0,160,160);
+    ctx.fillStyle=ink ? INK_ART.background : colors[character];ctx.fillRect(0,0,160,160);
     ctx.save();
     ctx.translate(80-360*.23,80-510*.23);
     ctx.scale(.23,.23);
-    if(!paintIllustratedCharacter(ctx,character,.7,0,"idle","happy"))
+    if(ink) renderInkCharacter(ctx,character,.7,0,"idle","happy");
+    else if(!paintIllustratedCharacter(ctx,character,.7,0,"idle","happy"))
       renderCartoonCharacter(ctx,character,.7,0,"idle","happy");
     ctx.restore();
-  },[character,revision]);
+  },[character,revision,ink]);
   return <canvas ref={ref} width={160} height={160} role="img" aria-label={"رسم شخصية "+character} className="mx-auto mb-2 h-17 w-17 rounded-2xl border border-white/60 shadow-sm" />;
 }
 
@@ -516,7 +520,7 @@ function SocialCreator() {
                 {CARTOONS.map(character => (
                   <button type="button" key={character.id} aria-pressed={selected.character === character.id}
                     onClick={() => patchScene({ character: character.id as CartoonId })} className={"rounded-2xl border p-4 text-center transition " + (selected.character === character.id ? "border-cyan-500 bg-cyan-50" : "border-slate-200 bg-slate-50 hover:bg-slate-100")}>
-                    <CartoonThumbnail character={character.id} revision={artRevision} />
+                    <CartoonThumbnail character={character.id} revision={artRevision} ink={selected.theme === "ink"} />
                     <strong className="block text-sm">{character.name}</strong><span className="text-xs text-slate-500">{character.description}</span>
                   </button>
                 ))}

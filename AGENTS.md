@@ -7,6 +7,8 @@
 
 ## Primary application
 
+- The ink scene theme uses original Canvas line-art paths in socialInkCharacter through the shared compositor; this keeps preview and export identical without overwriting local uploaded art.
+
 - The default route / is an Arabic-first **2D narrated short-video editor**.
 - Keep the new social app independent of legacy GLB, webcam, Ready Player Me,
   face tracking, server AI provider keys and network-dependent rig downloads.

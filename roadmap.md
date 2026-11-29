@@ -1,4 +1,5 @@
 # Current work
+- [x] Restore visible white-line characters on black in the active editor; verified all four characters, mobile display, saved theme, and a real 720x1280 WebM with audio.
 - [x] Add four flat illustrated backgrounds and a dedicated 2D category; verify all scenes and full toon framing in Chromium.
 - [x] Fix character shadow warnings without external lighting downloads.
 - [x] Make story speech and recording cancellation safe; release media resources.

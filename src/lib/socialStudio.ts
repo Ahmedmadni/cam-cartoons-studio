@@ -5,7 +5,7 @@
 import { readRigSettings, type RigSettings } from "./characterRig";
 
 export type CartoonId = "sami" | "layla" | "omar" | "nour";
-export type SceneTheme = "sky" | "studio" | "classroom" | "warm" | "night" | "mint";
+export type SceneTheme = "ink" | "sky" | "studio" | "classroom" | "warm" | "night" | "mint";
 export type SceneMotion = "talk" | "explain" | "wave" | "idle";
 export type SceneTransition = "cut" | "fade";
 export type SceneExpression = "happy" | "neutral" | "curious" | "serious" | "surprised";
@@ -50,6 +50,7 @@ export const EXPRESSIONS: ReadonlyArray<{ id: SceneExpression; name: string }> =
   { id: "curious", name: "متسائل" }, { id: "serious", name: "جاد" }, { id: "surprised", name: "مندهش" },
 ];
 export const THEMES: ReadonlyArray<{ id: SceneTheme; name: string; color: string }> = [
+  { id: "ink", name: "خطوط بيضاء · أسود", color: "#000000" },
   { id: "sky", name: "سماء مشرقة", color: "#5ce7ea" },
   { id: "studio", name: "استوديو حديث", color: "#d8ddff" },
   { id: "classroom", name: "سبورة تعليمية", color: "#a1d3ae" },
@@ -67,9 +68,9 @@ export const STARTER: SocialProject = {
   captionAnimation: "static",
   narrationMode: "global",
   scenes: [
-    { id: "scene-1", headline: "هل تعلم؟", caption: "معلومة بسيطة ممكن تغير طريقة تفكيرك!", character: "sami", theme: "sky", motion: "wave", expression: "happy", audioDelayMs: 0, transition: "cut", duration: 5 },
-    { id: "scene-2", headline: "الفكرة", caption: "الفهم الجيد يبدأ بسؤال واحد واضح.", character: "omar", theme: "classroom", motion: "explain", expression: "curious", audioDelayMs: 0, transition: "fade", duration: 8 },
-    { id: "scene-3", headline: "الخلاصة", caption: "شارك المعلومة مع شخص ممكن يستفيد منها.", character: "layla", theme: "warm", motion: "talk", expression: "happy", audioDelayMs: 0, transition: "fade", duration: 6 },
+    { id: "scene-1", headline: "هل تعلم؟", caption: "معلومة بسيطة ممكن تغير طريقة تفكيرك!", character: "sami", theme: "ink", motion: "wave", expression: "happy", audioDelayMs: 0, transition: "cut", duration: 5 },
+    { id: "scene-2", headline: "الفكرة", caption: "الفهم الجيد يبدأ بسؤال واحد واضح.", character: "omar", theme: "ink", motion: "explain", expression: "curious", audioDelayMs: 0, transition: "fade", duration: 8 },
+    { id: "scene-3", headline: "الخلاصة", caption: "شارك المعلومة مع شخص ممكن يستفيد منها.", character: "layla", theme: "ink", motion: "talk", expression: "happy", audioDelayMs: 0, transition: "fade", duration: 6 },
   ],
 };
 

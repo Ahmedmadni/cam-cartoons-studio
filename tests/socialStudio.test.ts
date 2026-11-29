@@ -6,6 +6,14 @@ import {
 } from "../src/lib/socialStudio";
 
 describe("2D social content timeline", () => {
+  test("new scenes use white-line art on a black background", () => {
+    expect(STARTER.scenes.map(scene => scene.theme)).toEqual(["ink", "ink", "ink"]);
+    expect(parseSocialProject(STARTER).scenes[0]?.theme).toBe("ink");
+  });
+  test("existing colorful scenes are preserved when importing", () => {
+    const parsed = parseSocialProject({...STARTER, scenes: STARTER.scenes.map(scene => ({...scene, theme: "sky"}))});
+    expect(parsed.scenes.map(scene => scene.theme)).toEqual(["sky", "sky", "sky"]);
+  });
   test("starter has a real 9:16 production timeline", () => {
     expect(projectSeconds(STARTER)).toBe(19);
     expect(sceneAt(STARTER, 0).scene.id).toBe("scene-1");

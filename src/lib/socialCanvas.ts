@@ -1,12 +1,14 @@
 import { sceneAt, visibleCaptionAt, type SceneTheme, type SocialProject } from "./socialStudio";
 import { renderCartoonCharacter } from "./socialCharacterRig";
 import { paintIllustratedCharacter } from "./socialCharacterArt";
+import { INK_ART, renderInkCharacter } from "./socialInkCharacter";
 
 /** Offline 2D vector renderer. Export and live preview use exactly the same pixels. */
 const W = 720;
 const H = 1280;
 type Ctx = CanvasRenderingContext2D;
 const COLORS: Record<SceneTheme, [string, string]> = {
+  ink: [INK_ART.background, INK_ART.background],
   sky: ["#65eaf0", "#b5fcf5"],
   studio: ["#bfc8ff", "#fbf1ff"],
   classroom: ["#b9eed8", "#eefdf4"],
@@ -31,6 +33,9 @@ function stroke(ctx: Ctx, points: [number, number][], color: string, width: numb
   ctx.lineWidth = width; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.strokeStyle = color; ctx.stroke();
 }
 function drawBackground(ctx: Ctx, theme: SceneTheme, seconds: number) {
+  if (theme === "ink") {
+    ctx.fillStyle = INK_ART.background; ctx.fillRect(0, 0, W, H); return;
+  }
   const [top, bottom] = COLORS[theme];
   const gradient = ctx.createLinearGradient(0, 0, W, H);
   gradient.addColorStop(0, top); gradient.addColorStop(1, bottom);
@@ -76,12 +81,12 @@ function splitLines(ctx: Ctx, text: string, width: number, maxLines: number): st
 }
 function drawCopy(ctx: Ctx, project: SocialProject, headline: string, caption: string, theme: SceneTheme) {
   ctx.direction = "rtl"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-  round(ctx, 78, 78, 564, 114, 33, "rgba(255,255,255,.94)");
-  ctx.fillStyle = "#25364a"; ctx.font = "900 48px Cairo, sans-serif";
+  if (theme !== "ink") round(ctx, 78, 78, 564, 114, 33, "rgba(255,255,255,.94)");
+  ctx.fillStyle = theme === "ink" ? INK_ART.line : "#25364a"; ctx.font = "900 48px Cairo, sans-serif";
   ctx.fillText(headline || project.title, W / 2, 137, 490);
   if (project.showCaptions && caption.trim()) {
     const captionBg = theme === "night" ? "rgba(5,12,29,.92)" : "rgba(23,38,58,.88)";
-    round(ctx, 42, 900, 636, 246, 32, captionBg);
+    round(ctx, 42, theme === "ink" ? 980 : 900, 636, theme === "ink" ? 166 : 246, 32, theme === "ink" ? INK_ART.background : captionBg);
     ctx.font = "900 34px Cairo, sans-serif";
     const lines = splitLines(ctx, caption, 565, 4);
     ctx.fillStyle = project.captionColor === "yellow" ? "#ffdf6a" : "#ffffff";
@@ -89,7 +94,7 @@ function drawCopy(ctx: Ctx, project: SocialProject, headline: string, caption: s
     lines.forEach((line, i) => ctx.fillText(line, W / 2, top + i * 52, 575));
   }
   if (project.watermark.trim()) {
-    ctx.fillStyle = theme === "night" ? "#ffffff" : "#26374e";
+    ctx.fillStyle = theme === "night" || theme === "ink" ? INK_ART.line : "#26374e";
     ctx.globalAlpha = .85; ctx.font = "700 23px Cairo, sans-serif";
     ctx.fillText(project.watermark.trim(), W / 2, 1212, 580); ctx.globalAlpha = 1;
   }
@@ -103,12 +108,15 @@ export function renderSocialFrame(
   const { scene, elapsed } = sceneAt(project, Math.max(0, seconds));
   drawBackground(ctx, scene.theme, seconds);
   const mouth = scene.motion === "idle" ? .06 : Math.min(1, voiceAmplitude * 2.7);
-  if (!paintIllustratedCharacter(ctx, scene.character, seconds, mouth, scene.motion, scene.expression, scene.rig, elapsed*1000)) {
+  if (scene.theme === "ink") {
+    renderInkCharacter(ctx, scene.character, seconds, mouth, scene.motion, scene.expression, scene.rig, elapsed * 1000);
+  } else if (!paintIllustratedCharacter(ctx, scene.character, seconds, mouth, scene.motion, scene.expression, scene.rig, elapsed*1000)) {
     renderCartoonCharacter(ctx, scene.character, seconds, mouth, scene.motion, scene.expression);
   }
   // A gentle transition that never obscures captions for the entire first frame.
   if (scene.transition === "fade" && elapsed < .32) {
-    ctx.fillStyle = "rgba(255,255,255," + (0.7 * (1 - elapsed / .32)) + ")";
+    const fadeColor = scene.theme === "ink" ? "0,0,0," : "255,255,255,";
+    ctx.fillStyle = "rgba(" + fadeColor + (0.7 * (1 - elapsed / .32)) + ")";
     ctx.fillRect(0, 0, W, H);
   }
   drawCopy(ctx, project, scene.headline,
