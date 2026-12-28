@@ -51,7 +51,9 @@ The still-open [3D audio PR #33](https://github.com/Ahmedmadni/cam-cartoons-stud
 - bun x tsc --noEmit
 - bun test tests/
 - bun run build
-- python scripts/browser_social_smoke.py (Playwright Chromium required)
+- python scripts/browser_social_smoke.py (Playwright Chromium, ffprobe and ffmpeg required; CI checks actual video/audio tracks and decodes the ink preview output)
+- CI is triggered for main pushes as well as PRs; a green old PR does not validate a newer Lovable sync.
+- Mobile-first browser editor, not a native Android APK or an offline-installable PWA. Verify microphone permission, WebM encoding and 1080p performance separately on intended physical phones.
 
 ## Priority roadmap
 

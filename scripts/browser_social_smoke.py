@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Real Chromium smoke for 2D short-video editor: data, voice, WebM export, mobile UI."""
 import math
+import json
 import shutil
 import struct
 import subprocess
@@ -58,6 +59,56 @@ def make_rgba_png(path, width=64, height=96, transparent=False):
             chunk(b"IEND", b""))
     path.write_bytes(data)
 
+def probe_movie(path, width, height, label, ink=False):
+    assert path is not None and path.stat().st_size > 4096, f"{label}: empty WebM"
+    assert shutil.which("ffprobe"), "ffprobe is required to validate actual WebM tracks"
+    assert shutil.which("ffmpeg"), "ffmpeg is required to validate actual decoded ink frames"
+    probe = subprocess.run(["ffprobe", "-v", "error", "-show_entries",
+                            "stream=codec_type,codec_name,width,height",
+                            "-of", "json", str(path)],
+                           check=True, capture_output=True, text=True)
+    streams = json.loads(probe.stdout)["streams"]
+    assert any(s.get("codec_type") == "audio" for s in streams), f"{label}: no muxed audio track"
+    assert any(s.get("codec_type") == "video" and s.get("width") == width and
+               s.get("height") == height for s in streams), f"{label}: unexpected dimensions"
+    print(f"PASS: {label}: {width}x{height}; actual streams " +
+          ", ".join(f"{s.get('codec_type')}:{s.get('codec_name')}" for s in streams), flush=True)
+    if ink:
+        # Crop the body area only, excluding the title and caption. A successful
+        # encoder returning a black frame is not proof that the character rendered.
+        # Coordinates are relative to the default 720x1280 output.
+        crop_width, crop_height = width * 5 // 9, height * 7 // 16
+        x, y = width * 2 // 9, height * 5 // 16
+        frame = subprocess.run(["ffmpeg", "-v", "error", "-i", str(path), "-ss", "0.5",
+                                "-frames:v", "1", "-vf",
+                                f"crop={crop_width}:{crop_height}:{x}:{y}",
+                                "-pix_fmt", "gray", "-f", "rawvideo", "-"],
+                               check=True, capture_output=True).stdout
+        assert len(frame) == crop_width * crop_height, "Ink export did not decode a complete frame"
+        white = sum(pixel >= 180 for pixel in frame)
+        black = sum(pixel <= 35 for pixel in frame)
+        assert white > 100 and black > len(frame) * .70, "Ink export lost white figure on black background"
+        print(f"PASS: {label}: decoded body crop {white} white pixels / {black} black pixels", flush=True)
+
+
+def assert_ink_preview(page):
+    data = page.get_by_role("img", name="معاينة مباشرة للشخصية الكرتونية والمشهد").evaluate(
+        """canvas => {
+            const ctx=canvas.getContext('2d');
+            if(!ctx) return null;
+            const {data}=ctx.getImageData(80,200,200,280);
+            let white=0, black=0;
+            for(let i=0;i<data.length;i+=4){
+                if(data[i]>=200&&data[i+1]>=200&&data[i+2]>=200) white++;
+                if(data[i]<=32&&data[i+1]<=32&&data[i+2]<=32) black++;
+            }
+            return {white,black,total:data.length/4};
+        }""")
+    assert data and data["white"] > 100 and data["black"] > data["total"] * .70, \
+        f"Ink preview lost figure on black: {data}"
+    print(f"PASS: active ink preview body: {data}", flush=True)
+
+
 def main():
     out = Path("artifacts/social-review")
     out.mkdir(parents=True, exist_ok=True)
@@ -89,6 +140,11 @@ def main():
             page.get_by_label("النص الظاهر على الفيديو").fill("محتوى كرتوني صوتي واضح")
             page.get_by_role("button", name="الشخصيات", exact=True).click()
             page.get_by_role("button", name="عمر مدرس بنظارة").click()
+            ink_theme = page.get_by_role("button", name="خطوط بيضاء · أسود")
+            ink_theme.click()
+            expect(ink_theme).to_have_attribute("aria-pressed", "true")
+            page.wait_for_timeout(400)
+            assert_ink_preview(page)
             page.get_by_role("button", name="الصوت", exact=True).click()
             page.locator('input[type="file"][accept^="audio/"]').set_input_files(str(fixture))
             expect(page.get_by_text("narration.wav")).to_be_visible(timeout=12000)
@@ -102,14 +158,7 @@ def main():
             with page.expect_download() as webm_download:
                 page.get_by_role("button", name="تنزيل الفيديو").click()
             webm = webm_download.value.path()
-            assert webm is not None and webm.stat().st_size > 4096, "Expected nonempty WebM movie"
-            if shutil.which("ffprobe"):
-                probe = subprocess.run(["ffprobe", "-v", "error", "-show_entries",
-                                        "stream=codec_type", "-of", "csv=p=0", str(webm)],
-                                       check=True, capture_output=True, text=True)
-                streams = probe.stdout.splitlines()
-                assert "video" in streams, f"No video stream: {streams}"
-                assert "audio" in streams, f"No muxed narration: {streams}"
+            probe_movie(webm, 720, 1280, "standard WebM", ink=True)
             # Reload verifies local project AND audio persistence.
             page.reload(wait_until="networkidle")
             expect(page.get_by_label("عنوان المشروع")).to_have_value("فيديو تجربة 2D")
@@ -122,6 +171,7 @@ def main():
             page.get_by_label("تأخير بداية الصوت").select_option("250")
             page.get_by_role("button", name="الشخصيات", exact=True).click()
             expect(page.locator('canvas[aria-label^="رسم شخصية"]')).to_have_count(4)
+            page.get_by_role("button", name="استوديو حديث", exact=True).click()
             page.screenshot(path=str(out / "character-rigs.png"), full_page=False)
             # Review all four full-size figures, not just tiny selection thumbnails.
             for label, slug in [
@@ -211,15 +261,7 @@ def main():
             with page.expect_download() as hd_download:
                 page.get_by_role("button", name="تنزيل الفيديو").click()
             hd = hd_download.value.path()
-            assert hd is not None and hd.stat().st_size > 4096, "HD scene-voice output is empty"
-            if shutil.which("ffprobe"):
-                probe = subprocess.run(["ffprobe","-v","error","-show_entries",
-                                       "stream=codec_type,width,height","-of","json",str(hd)],
-                                       check=True,capture_output=True,text=True)
-                import json
-                streams = json.loads(probe.stdout)["streams"]
-                assert any(s.get("codec_type")=="audio" for s in streams), "No scene voice track"
-                assert any(s.get("width")==1080 and s.get("height")==1920 for s in streams), "Not full HD"
+            probe_movie(hd, 1080, 1920, "full HD scene WebM")
             page.reload(wait_until="networkidle")
             page.get_by_role("button", name="الصوت", exact=True).click()
             expect(page.get_by_role("radio", name="صوت مستقل لكل مشهد")).to_have_attribute("aria-checked","true")
@@ -227,6 +269,8 @@ def main():
             mobile = browser.new_page(viewport={"width": 390, "height": 844}, device_scale_factor=2)
             mobile.goto(URL, wait_until="networkidle")
             expect(mobile.get_by_role("heading", name="من الفكرة إلى فيديو بشخصية كرتونية")).to_be_visible()
+            mobile.wait_for_timeout(400)
+            assert_ink_preview(mobile)
             mobile.screenshot(path=str(out / "mobile-editor.png"), full_page=True)
             width = mobile.evaluate("document.documentElement.scrollWidth - window.innerWidth")
             assert width <= 4, f"Mobile layout spills horizontally by {width}px"
