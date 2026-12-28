@@ -233,6 +233,26 @@ def main():
             saved=json.loads(rig_path.read_text())
             assert len(saved["scenes"][0]["rig"]["keyframes"])==2, "Expected 2 animation keyframes"
             assert saved["scenes"][0]["rig"]["keyframes"][1]["pose"]["head"]==6
+            # A valid import must not overwrite newer local edits without consent.
+            title = page.get_by_label("عنوان المشروع")
+            title.fill("مشروع معدل قبل الاستيراد")
+            page.wait_for_function("JSON.parse(localStorage.getItem('cam-social-project-v1')).title === 'مشروع معدل قبل الاستيراد'")
+            import_control = page.locator('input[type="file"][accept=".json,application/json"]')
+            declined = []
+            def decline_import(dialog):
+                declined.append(dialog.message)
+                dialog.dismiss()
+            page.once("dialog", decline_import)
+            import_control.set_input_files(str(rig_path))
+            expect(page.get_by_text("تم إلغاء الاستيراد. لم تتغير مشاهد مشروعك أو وسائطه.")).to_be_visible()
+            assert declined and "سيحل ملف JSON محل المشاهد الحالية" in declined[0], "Missing destructive import warning"
+            expect(title).to_have_value("مشروع معدل قبل الاستيراد")
+            assert page.evaluate("JSON.parse(localStorage.getItem('cam-social-project-v1')).title") == "مشروع معدل قبل الاستيراد"
+            page.once("dialog", lambda dialog: dialog.accept())
+            import_control.set_input_files(str(rig_path))
+            expect(title).to_have_value(saved["title"])
+            page.wait_for_function("(title) => JSON.parse(localStorage.getItem('cam-social-project-v1')).title === title", arg=saved["title"])
+            print("PASS: JSON import cancel preserves current autosave; explicit acceptance restores selected project", flush=True)
             page.reload(wait_until="networkidle")
             page.get_by_role("button", name="الشخصيات", exact=True).click()
             expect(page.get_by_text("الشفاه قابلة للتحريك", exact=False)).to_be_visible(timeout=16000)

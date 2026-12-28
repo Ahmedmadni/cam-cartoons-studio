@@ -399,9 +399,15 @@ function SocialCreator() {
     if (file.size > 150_000) { setError("ملف JSON كبير جداً."); return; }
     try {
       const parsed = parseSocialProject(JSON.parse(await file.text()) as unknown);
-      stopSceneVoice(); setProject(parsed); setActive(0); setPlaying(false); setVideo(null);
+      // The active editor has one autosaved metadata slot. Validate first,
+      // then ask before replacing it; importing a file is not consent to lose edits.
+      if (!window.confirm("سيحل ملف JSON محل المشاهد الحالية المحفوظة على هذا الجهاز. احفظ نسخة من مشروعك أولاً إن كنت تحتاج إليها. ملفات الصوت والرسومات منفصلة عن JSON. هل تريد متابعة الاستيراد؟")) {
+        setNotice("تم إلغاء الاستيراد. لم تتغير مشاهد مشروعك أو وسائطه.");
+        return;
+      }
+      stopSceneVoice(); audioPlayer.current?.pause(); setProject(parsed); setActive(0); setPlaying(false); setVideo(null);
       void hydrateSceneClips(parsed.scenes.map(s=>s.id)).catch(()=>setError("تعذر استعادة أصوات بعض المشاهد."));
-      setNotice("تم استيراد المشاهد. الصوت يُخزن بصورة منفصلة على الجهاز، فراجع التعليق الصوتي قبل التصدير.");
+      setNotice("تم استيراد المشاهد. الصوت والرسومات تُخزَّن بصورة منفصلة على الجهاز؛ راجع الوسائط قبل التصدير.");
     } catch (caught) { setError(caught instanceof Error ? caught.message : "تعذر استيراد الملف."); }
   }
   function resetProject() {

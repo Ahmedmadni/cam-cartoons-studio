@@ -21,7 +21,7 @@ Arabic-first **2D narrated short-video editor** for TikTok, Reels and Shorts. Us
 - The reveal of Arabic words is **estimated uniformly from scene duration**, not derived from speech timestamps. Mouth poses are driven by PCM amplitude, not viseme / phoneme inference.
 - 1080p export demands more browser memory and can drop frames on slower devices. Validate it on intended phones.
 - Local project metadata is saved in localStorage; audio in IndexedDB. Clearing browser storage destroys local work.
-- **JSON backups omit audio**. Keep your source audio separately.
+- **JSON backups omit audio and imported character artwork**. Keep your source media separately. Import validates the chosen file before asking for confirmation to replace the active autosaved scenes; cancel leaves current work untouched.
 - The uploaded reference remains a small low-resolution fallback. Sami's NEW master art pack is a separate original vector illustration with its own 15 cut-out layers; artistic fidelity should still be inspected before production. The other built-in characters need their own layered illustrations.
 - A user's imported illustration may be **static** if only a flattened base is provided. Only a complete, individually segmented art pack permits moving shoulder, elbow and wrist joints, and mouth/eye overlays require actual corresponding artwork.
 
