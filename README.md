@@ -21,7 +21,7 @@ Arabic-first **2D narrated short-video editor** for TikTok, Reels and Shorts. Us
 - The reveal of Arabic words is **estimated uniformly from scene duration**, not derived from speech timestamps. Mouth poses are driven by PCM amplitude, not viseme / phoneme inference.
 - 1080p export demands more browser memory and can drop frames on slower devices. Validate it on intended phones.
 - Local project metadata is saved in localStorage; audio in IndexedDB. Clearing browser storage destroys local work.
-- **JSON backups omit audio**. Keep your source audio separately.
+- **JSON backups omit audio and imported character artwork**. Keep your source media separately. Import validates the chosen file before asking for confirmation to replace the active autosaved scenes; cancel leaves current work untouched.
 - The uploaded reference remains a small low-resolution fallback. Sami's NEW master art pack is a separate original vector illustration with its own 15 cut-out layers; artistic fidelity should still be inspected before production. The other built-in characters need their own layered illustrations.
 - A user's imported illustration may be **static** if only a flattened base is provided. Only a complete, individually segmented art pack permits moving shoulder, elbow and wrist joints, and mouth/eye overlays require actual corresponding artwork.
 
@@ -51,7 +51,9 @@ The still-open [3D audio PR #33](https://github.com/Ahmedmadni/cam-cartoons-stud
 - bun x tsc --noEmit
 - bun test tests/
 - bun run build
-- python scripts/browser_social_smoke.py (Playwright Chromium required)
+- python scripts/browser_social_smoke.py (Playwright Chromium, ffprobe and ffmpeg required; CI checks actual video/audio tracks and decodes the ink preview output)
+- CI is triggered for main pushes as well as PRs; a green old PR does not validate a newer Lovable sync.
+- Mobile-first browser editor, not a native Android APK or an offline-installable PWA. Verify microphone permission, WebM encoding and 1080p performance separately on intended physical phones.
 
 ## Priority roadmap
 
